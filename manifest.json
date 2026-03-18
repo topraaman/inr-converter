@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "INR Converter",
+  "version": "1.0",
+  "description": "Converts USD, EUR, GBP on any page to INR",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://api.frankfurter.app/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "css": ["styles.css"],
+    "run_at": "document_idle"
+  }],
+  "action": { "default_popup": "popup.html" }
+}

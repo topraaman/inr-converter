@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INR Converter — How It Works</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #FAFAF9;
+      color: #1C1917;
+      padding: 48px 24px;
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #1C1917;
+    }
+    .subtitle {
+      font-size: 15px;
+      color: #78716C;
+      margin-bottom: 48px;
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 40px 0 16px;
+      color: #292524;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h2::before {
+      content: attr(data-n);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: #F59E0B;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Architecture boxes ── */
+    .arch {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0;
+      border: 1.5px solid #E7E5E4;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .arch-box {
+      padding: 20px;
+      border-right: 1.5px solid #E7E5E4;
+    }
+    .arch-box:last-child { border-right: none; }
+    .arch-box h3 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .arch-box p, .arch-box li {
+      font-size: 13px;
+      color: #57534E;
+      margin-bottom: 4px;
+    }
+    .arch-box ul { padding-left: 16px; }
+    .arch-box.bg  { background: #FEF3C7; }
+    .arch-box.cs  { background: #ECFDF5; }
+    .arch-box.ui  { background: #EFF6FF; }
+    .arch-box.bg h3 { color: #92400E; }
+    .arch-box.cs h3 { color: #065F46; }
+    .arch-box.ui h3 { color: #1E40AF; }
+
+    .file-tag {
+      display: inline-block;
+      background: #F5F5F4;
+      border: 1px solid #D6D3D1;
+      color: #57534E;
+      font-size: 11px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    /* ── Flow diagram ── */
+    .flow {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+    .flow-step {
+      flex: 1;
+      min-width: 130px;
+      padding: 16px 14px;
+      background: #fff;
+      border: 1.5px solid #E7E5E4;
+      border-right: none;
+      font-size: 13px;
+    }
+    .flow-step:first-child { border-radius: 8px 0 0 8px; }
+    .flow-step:last-child  { border-right: 1.5px solid #E7E5E4; border-radius: 0 8px 8px 0; }
+    .flow-step .step-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: #A8A29E;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .flow-step .step-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #1C1917;
+      margin-bottom: 4px;
+    }
+    .flow-step .step-desc {
+      font-size: 12px;
+      color: #78716C;
+    }
+    .flow-step.amber  { border-top: 3px solid #F59E0B; }
+    .flow-step.green  { border-top: 3px solid #10B981; }
+    .flow-step.blue   { border-top: 3px solid #3B82F6; }
+    .flow-step.purple { border-top: 3px solid #8B5CF6; }
+    .flow-step.rose   { border-top: 3px solid #F43F5E; }
+
+    /* ── Code snippet ── */
+    .code-block {
+      background: #1C1917;
+      color: #FEF3C7;
+      border-radius: 10px;
+      padding: 20px 22px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      margin: 16px 0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code-block .comment { color: #78716C; }
+    .code-block .keyword { color: #F59E0B; }
+    .code-block .string  { color: #86EFAC; }
+    .code-block .fn      { color: #67E8F9; }
+
+    /* ── Before/After ── */
+    .ba {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 16px 0;
+    }
+    .ba-box {
+      border: 1.5px solid #E7E5E4;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .ba-box .ba-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 8px 14px;
+      background: #F5F5F4;
+      border-bottom: 1.5px solid #E7E5E4;
+    }
+    .ba-box.before .ba-label { color: #DC2626; }
+    .ba-box.after  .ba-label { color: #059669; }
+    .ba-box .ba-content {
+      padding: 16px;
+      font-size: 14px;
+    }
+    .ba-box.before .ba-content { background: #FFF1F2; }
+    .ba-box.after  .ba-content { background: #F0FDF4; }
+    .price-old { font-size: 22px; font-weight: 700; color: #1C1917; }
+    .price-badge {
+      display: inline-block;
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid #FCD34D;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .price-new {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1C1917;
+      border-bottom: 2px dashed #F59E0B;
+      display: inline;
+      cursor: help;
+    }
+    .tooltip-demo {
+      display: inline-block;
+      background: #1C1917;
+      color: #FEF3C7;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      margin-top: 8px;
+      font-family: "SF Mono", monospace;
+    }
+
+    /* ── Regex table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin: 16px 0;
+    }
+    th {
+      background: #F5F5F4;
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #78716C;
+      border-bottom: 1.5px solid #E7E5E4;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #F5F5F4;
+      color: #292524;
+    }
+    tr:last-child td { border-bottom: none; }
+    td code {
+      font-family: "SF Mono", "Fira Code", monospace;
+      background: #F5F5F4;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    /* ── Cache timeline ── */
+    .timeline {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin: 16px 0;
+    }
+    .tl-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    .tl-dot {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #F59E0B;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+    .tl-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1C1917;
+      text-align: center;
+    }
+    .tl-sub {
+      font-size: 11px;
+      color: #A8A29E;
+      text-align: center;
+      margin-top: 2px;
+    }
+    .tl-line {
+      flex: 1;
+      height: 2px;
+      background: #FCD34D;
+      margin-bottom: 28px;
+    }
+    .tl-node.stale .tl-dot { background: #EF4444; }
+    .tl-node.stale .tl-label { color: #EF4444; }
+
+    /* ── DOM walk explainer ── */
+    .dom-tree {
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 13px;
+      background: #fff;
+      border: 1.5px solid #E7E5E4;
+      border-radius: 10px;
+      padding: 20px;
+      line-height: 2;
+      margin: 16px 0;
+    }
+    .dom-tree .tag   { color: #3B82F6; }
+    .dom-tree .skip  { color: #EF4444; }
+    .dom-tree .text  { color: #059669; }
+    .dom-tree .hit   { color: #F59E0B; font-weight: 700; }
+    .dom-tree .dim   { color: #A8A29E; }
+    .dom-tree .badge-inline {
+      display: inline-block;
+      background: #FEF3C7;
+      color: #78716C;
+      font-size: 10px;
+      padding: 0 5px;
+      border-radius: 3px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .callout {
+      background: #FFFBEB;
+      border-left: 3px solid #F59E0B;
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: #57534E;
+      margin: 16px 0;
+    }
+    .callout strong { color: #92400E; }
+
+    hr {
+      border: none;
+      border-top: 1.5px solid #F5F5F4;
+      margin: 48px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>INR Converter</h1>
+  <p class="subtitle">A visual explainer — how a Chrome extension replaces £/$/€ with ₹ directly on any webpage</p>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="1">Architecture — Three Moving Parts</h2>
+
+  <div class="arch">
+    <div class="arch-box bg">
+      <div class="file-tag">background.js</div>
+      <h3>Background Service</h3>
+      <ul>
+        <li>Fetches live rates from Frankfurter API</li>
+        <li>Caches them in <code>chrome.storage.local</code></li>
+        <li>Refreshes every 60 minutes via Alarms API</li>
+        <li>Responds to rate requests from other parts</li>
+      </ul>
+    </div>
+    <div class="arch-box cs">
+      <div class="file-tag">content.js + styles.css</div>
+      <h3>Content Script</h3>
+      <ul>
+        <li>Injected into every webpage</li>
+        <li>Walks all text nodes in the DOM</li>
+        <li>Replaces matched prices with ₹ values</li>
+        <li>Watches for new DOM changes (SPAs)</li>
+      </ul>
+    </div>
+    <div class="arch-box ui">
+      <div class="file-tag">popup.html + popup.js</div>
+      <h3>Popup UI</h3>
+      <ul>
+        <li>Opens when you click the extension icon</li>
+        <li>Shows live 1 USD / EUR / GBP → ₹ rates</li>
+        <li>Manual "Refresh" button to force re-fetch</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="2">Data Flow — From API to Your Screen</h2>
+
+  <div class="flow">
+    <div class="flow-step amber">
+      <div class="step-num">Step 1</div>
+      <div class="step-title">Install / Startup</div>
+      <div class="step-desc">background.js fires, triggers first rate fetch</div>
+    </div>
+    <div class="flow-step amber">
+      <div class="step-num">Step 2</div>
+      <div class="step-title">API Call</div>
+      <div class="step-desc">Calls frankfurter.app for USD, EUR, GBP → INR in parallel</div>
+    </div>
+    <div class="flow-step green">
+      <div class="step-num">Step 3</div>
+      <div class="step-title">Cache</div>
+      <div class="step-desc">Rates + timestamp saved to chrome.storage.local</div>
+    </div>
+    <div class="flow-step blue">
+      <div class="step-num">Step 4</div>
+      <div class="step-title">Page Load</div>
+      <div class="step-desc">content.js sends getRates message to background</div>
+    </div>
+    <div class="flow-step blue">
+      <div class="step-num">Step 5</div>
+      <div class="step-title">DOM Walk</div>
+      <div class="step-desc">TreeWalker visits every text node, finds price patterns</div>
+    </div>
+    <div class="flow-step purple">
+      <div class="step-num">Step 6</div>
+      <div class="step-title">Replace</div>
+      <div class="step-desc">Matched text swapped for ₹ span with tooltip</div>
+    </div>
+    <div class="flow-step rose">
+      <div class="step-num">Step 7</div>
+      <div class="step-title">Observe</div>
+      <div class="step-desc">MutationObserver re-runs on dynamically added content</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="3">Before vs After — What the User Sees</h2>
+
+  <div class="ba">
+    <div class="ba-box before">
+      <div class="ba-label">Before (old badge approach)</div>
+      <div class="ba-content">
+        <img src="Before.png" alt="Before — foreign currency on page" style="width:100%;border-radius:6px;margin-bottom:12px;display:block;" />
+        <span class="price-old">£40</span>
+        <span class="price-badge">≈ ₹4,230</span>
+        <p style="font-size:12px;color:#78716C;margin-top:12px;">
+          Original text kept, INR shown as a coloured badge alongside it.<br>
+          Page layout can get cramped; visually noisy.
+        </p>
+      </div>
+    </div>
+    <div class="ba-box after">
+      <div class="ba-label">After (in-place replacement)</div>
+      <div class="ba-content">
+        <img src="After.png" alt="After — converted to ₹ in place" style="width:100%;border-radius:6px;margin-bottom:12px;display:block;" />
+        <span class="price-new">₹4,230</span>
+        <p style="font-size:12px;color:#78716C;margin-top:8px;">
+          Original value replaced entirely. Dashed amber underline signals conversion.<br>
+          Hover reveals the original:
+        </p>
+        <div class="tooltip-demo">Was £40</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="4">Currency Patterns — What Gets Matched</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Pattern</th>
+        <th>Matches</th>
+        <th>Examples matched</th>
+        <th>Currency</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>/\$\s*([\d,]+(?:\.\d{1,2})?)/g</code></td>
+        <td>Symbol prefix</td>
+        <td><code>$12.99</code>, <code>$ 1,200</code></td>
+        <td>USD</td>
+      </tr>
+      <tr>
+        <td><code>/USD\s*([\d,]+(?:\.\d{1,2})?)/g</code></td>
+        <td>Code prefix</td>
+        <td><code>USD 50</code>, <code>USD1200.00</code></td>
+        <td>USD</td>
+      </tr>
+      <tr>
+        <td><code>/€\s*([\d,]+(?:\.\d{1,2})?)/g</code></td>
+        <td>Symbol prefix</td>
+        <td><code>€9.99</code>, <code>€ 299</code></td>
+        <td>EUR</td>
+      </tr>
+      <tr>
+        <td><code>/EUR\s*([\d,]+(?:\.\d{1,2})?)/g</code></td>
+        <td>Code prefix</td>
+        <td><code>EUR 100</code></td>
+        <td>EUR</td>
+      </tr>
+      <tr>
+        <td><code>/£\s*([\d,]+(?:\.\d{1,2})?)/g</code></td>
+        <td>Symbol prefix</td>
+        <td><code>£40</code>, <code>£ 1,299.99</code></td>
+        <td>GBP</td>
+      </tr>
+      <tr>
+        <td><code>/GBP\s*([\d,]+(?:\.\d{1,2})?)/g</code></td>
+        <td>Code prefix</td>
+        <td><code>GBP 40</code></td>
+        <td>GBP</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>How amounts are parsed:</strong> Commas are stripped before <code>parseFloat</code>, so <code>£1,299.99</code> becomes
+    <code>1299.99</code>. The result is multiplied by the cached exchange rate, then rounded and formatted
+    with <code>toLocaleString('en-IN')</code> — which gives Indian-style grouping: <code>₹1,07,000</code> not <code>₹107,000</code>.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="5">DOM Walking — How the Script Finds Prices</h2>
+
+  <div class="dom-tree">
+<span class="tag">&lt;body&gt;</span>
+  <span class="tag">&lt;div class="product"&gt;</span>
+    <span class="tag">&lt;script&gt;</span> <span class="skip">← SKIPPED (in SKIP_TAGS)</span>
+    <span class="tag">&lt;p&gt;</span>  <span class="dim">data-inr-done already set</span> <span class="skip">← SKIPPED (already processed)</span>
+    <span class="tag">&lt;span class="price"&gt;</span>
+      <span class="text">"Buy now for £40 or $50"</span>  <span class="hit">← TEXT NODE: 2 matches found!</span>
+    <span class="tag">&lt;/span&gt;</span>
+    <span class="tag">&lt;span class="inr-converted"&gt;</span> <span class="skip">← SKIPPED (our own element)</span>
+  <span class="tag">&lt;/div&gt;</span>
+<span class="tag">&lt;/body&gt;</span>
+  </div>
+
+  <p style="font-size:13px;color:#57534E;margin-bottom:12px;">
+    A <strong>TreeWalker</strong> with <code>NodeFilter.SHOW_TEXT</code> is used instead of <code>querySelectorAll</code>
+    because prices live in raw text nodes, not element attributes. The walker skips:
+  </p>
+  <ul style="font-size:13px;color:#57534E;padding-left:24px;line-height:2;">
+    <li><code>SCRIPT, STYLE, NOSCRIPT, TEXTAREA, INPUT, SELECT, BUTTON, CODE, PRE, IFRAME, SVG, CANVAS</code></li>
+    <li>Elements already marked with <code>data-inr-done</code> (prevents double processing)</li>
+    <li>Our own <code>.inr-converted</code> spans (prevents infinite re-processing)</li>
+  </ul>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="6">Text Node Replacement — The Core Logic</h2>
+
+  <div class="code-block"><span class="comment">// For a text node containing: "Buy now for £40 or $50"</span>
+
+<span class="keyword">while</span> (remaining.length > <span class="string">0</span>) {
+  <span class="keyword">const</span> hit = <span class="fn">findFirstMatch</span>(remaining);
+  <span class="comment">// hit = { match: "£40", amount: 40, currency: "GBP", index: 12 }</span>
+
+  <span class="comment">// 1. Append text before the match as a plain text node</span>
+  fragment.<span class="fn">appendChild</span>(document.<span class="fn">createTextNode</span>(<span class="string">"Buy now for "</span>));
+
+  <span class="comment">// 2. Create the replacement span</span>
+  <span class="keyword">const</span> span = document.<span class="fn">createElement</span>(<span class="string">'span'</span>);
+  span.className = <span class="string">'inr-converted'</span>;
+  span.dataset.original = <span class="string">'£40'</span>;        <span class="comment">// stored for tooltip</span>
+  span.textContent = <span class="string">'₹4,230'</span>;         <span class="comment">// computed: 40 × GBP rate</span>
+  fragment.<span class="fn">appendChild</span>(span);
+
+  <span class="comment">// 3. Continue with " or $50" — loop picks up $50 next iteration</span>
+  remaining = <span class="string">" or $50"</span>;
+}
+
+<span class="comment">// Replace the original text node with the fragment</span>
+parent.<span class="fn">setAttribute</span>(<span class="string">'data-inr-done'</span>, <span class="string">'1'</span>);
+parent.<span class="fn">replaceChild</span>(fragment, node);</div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="7">Rate Caching — Avoiding Excess API Calls</h2>
+
+  <div class="timeline">
+    <div class="tl-node">
+      <div class="tl-dot"></div>
+      <div class="tl-label">Install</div>
+      <div class="tl-sub">Fetch + cache rates</div>
+    </div>
+    <div class="tl-line"></div>
+    <div class="tl-node">
+      <div class="tl-dot"></div>
+      <div class="tl-label">Page load</div>
+      <div class="tl-sub">Cache hit → reuse</div>
+    </div>
+    <div class="tl-line"></div>
+    <div class="tl-node">
+      <div class="tl-dot"></div>
+      <div class="tl-label">Page load</div>
+      <div class="tl-sub">Cache hit → reuse</div>
+    </div>
+    <div class="tl-line"></div>
+    <div class="tl-node stale">
+      <div class="tl-dot"></div>
+      <div class="tl-label">60 min mark</div>
+      <div class="tl-sub">Alarm fires → re-fetch</div>
+    </div>
+    <div class="tl-line"></div>
+    <div class="tl-node">
+      <div class="tl-dot"></div>
+      <div class="tl-label">Page load</div>
+      <div class="tl-sub">Fresh cache → reuse</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Cache check:</strong> <code>(Date.now() - fetchedAt) &lt; 60 × 60 × 1000</code>.
+    If the cached rates are less than an hour old, they're reused instantly.
+    No API call, no network latency. The Chrome Alarms API also fires every 60 minutes
+    to proactively refresh rates even if the popup or a page hasn't asked.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="8">Tooltip — CSS Only, No JavaScript</h2>
+
+  <div class="code-block"><span class="comment">/* The converted span stores the original in a data attribute */</span>
+&lt;span class=<span class="string">"inr-converted"</span> data-original=<span class="string">"£40"</span>&gt;₹4,230&lt;/span&gt;
+
+<span class="comment">/* CSS reads it with attr() — zero JS needed */</span>
+.<span class="fn">inr-converted</span>::after {
+  content: <span class="string">"Was "</span> <span class="fn">attr</span>(data-original);  <span class="comment">/* → "Was £40" */</span>
+  position: absolute;
+  opacity: <span class="string">0</span>;
+  transition: opacity <span class="string">0.15s</span>;
+  <span class="comment">/* positioned above the span, centred */</span>
+}
+
+.<span class="fn">inr-converted</span>:hover::after {
+  opacity: <span class="string">1</span>;  <span class="comment">/* fade in on hover */</span>
+}</div>
+
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+  <h2 data-n="9">SPA Support — MutationObserver</h2>
+
+  <div class="flow">
+    <div class="flow-step amber">
+      <div class="step-num">Trigger</div>
+      <div class="step-title">DOM changes</div>
+      <div class="step-desc">React / Next.js / Vue re-renders new content</div>
+    </div>
+    <div class="flow-step green">
+      <div class="step-num">Debounce</div>
+      <div class="step-title">300ms timer</div>
+      <div class="step-desc">Batches rapid mutations to avoid thrashing</div>
+    </div>
+    <div class="flow-step blue">
+      <div class="step-num">Filter</div>
+      <div class="step-title">Only new nodes</div>
+      <div class="step-desc">Loops over addedNodes, skips existing content</div>
+    </div>
+    <div class="flow-step purple">
+      <div class="step-num">Process</div>
+      <div class="step-title">Walk + replace</div>
+      <div class="step-desc">Same DOM walk + replacement runs on new subtree</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Why debounce?</strong> A single React state update can fire dozens of DOM mutations in milliseconds.
+    Without the 300ms debounce, the extension would re-scan the DOM repeatedly on every micro-change,
+    causing jank. The timer resets on each mutation, so the scan only runs once things settle.
+  </div>
+
+  <hr>
+
+  <p style="font-size:12px;color:#A8A29E;text-align:center;">
+    INR Converter Chrome Extension · content.js · background.js · popup.js · styles.css · manifest.json
+  </p>
+
+</body>
+</html>

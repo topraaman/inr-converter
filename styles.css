@@ -1,0 +1,31 @@
+/* INR Converter — injected styles */
+
+.inr-converted {
+  color: inherit;
+  font-weight: inherit;
+  position: relative;
+  cursor: help;
+  border-bottom: 1px dashed #F59E0B;
+}
+
+.inr-converted::after {
+  content: "Was " attr(data-original);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1C1917;
+  color: #FEF3C7;
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 999999;
+}
+
+.inr-converted:hover::after {
+  opacity: 1;
+}

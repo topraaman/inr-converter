@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INR Converter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      width: 260px;
+      background: #FFFBEB;
+      color: #1C1917;
+    }
+
+    .header {
+      background: #F59E0B;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      flex: 1;
+    }
+
+    .flag { font-size: 20px; }
+
+    .rates {
+      padding: 12px 16px;
+      border-bottom: 1px solid #FDE68A;
+    }
+
+    .rate-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #FEF3C7;
+      font-size: 13px;
+    }
+
+    .rate-row:last-child { border-bottom: none; }
+
+    .rate-label {
+      color: #78716C;
+      font-weight: 500;
+    }
+
+    .rate-value {
+      font-weight: 700;
+      color: #92400E;
+      font-size: 14px;
+    }
+
+    .rate-value.loading { color: #D1D5DB; font-weight: 400; }
+
+    .footer {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .last-updated {
+      font-size: 11px;
+      color: #A8A29E;
+    }
+
+    .refresh-btn {
+      font-size: 11px;
+      color: #F59E0B;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 2px 0;
+    }
+
+    .refresh-btn:hover { text-decoration: underline; }
+
+    .error {
+      padding: 12px 16px;
+      font-size: 12px;
+      color: #DC2626;
+      background: #FEF2F2;
+      border-top: 1px solid #FECACA;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="flag">🇮🇳</span>
+    <h1>INR Converter</h1>
+  </div>
+
+  <div class="rates">
+    <div class="rate-row">
+      <span class="rate-label">1 USD</span>
+      <span class="rate-value" id="rate-usd">Loading…</span>
+    </div>
+    <div class="rate-row">
+      <span class="rate-label">1 EUR</span>
+      <span class="rate-value" id="rate-eur">Loading…</span>
+    </div>
+    <div class="rate-row">
+      <span class="rate-label">1 GBP</span>
+      <span class="rate-value" id="rate-gbp">Loading…</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="last-updated" id="last-updated">Fetching rates…</span>
+    <button class="refresh-btn" id="refresh-btn">Refresh</button>
+  </div>
+
+  <div class="error" id="error" style="display:none"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
