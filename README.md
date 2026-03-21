@@ -35,6 +35,7 @@ So the next time a website tries to quote you in a currency you don't think in �
 - Rates fetched from [Frankfurter API](https://www.frankfurter.app/) — free, open, no key needed
 - **1-hour cache** — no API call spam, no lag
 - Works on **SPAs** (React, Next.js, Vue) — MutationObserver handles dynamic content
+- Works on **BestBuy, Walmart, Target** and other e-commerce sites that render prices across split elements or load them asynchronously
 - **CSS-only tooltips** — hover any converted price to see the original
 - Skips `<script>`, `<code>`, `<input>`, and other elements it has no business touching
 - Popup shows live reference rates when you click the extension icon
@@ -117,6 +118,36 @@ Manifest V3 · vanilla JS · no dependencies · ~5KB total
 `content.js` — DOM walker, text replacement, mutation observer
 `popup.html/js` — toolbar popup UI
 `styles.css` — injected tooltip styles
+
+---
+
+## Changelog
+
+### v1.1 — E-commerce compatibility fixes
+
+**Problem:** Prices on sites like BestBuy weren't being converted.
+
+Three root causes were identified and fixed:
+
+**1. Split price elements**
+Many e-commerce sites render prices across sibling elements rather than a single text node:
+```html
+<span>$</span><span>52</span><span>.49</span>
+```
+The original regex ran on individual text nodes, so `"$"`, `"52"`, and `".49"` never matched. Fixed by adding `processElementCombined()` — a second pass that checks the **combined text content** of parent elements. If the whole element's collapsed text is a price, it replaces the element's content with the INR equivalent.
+
+**2. Screen-reader text inflating textContent**
+The combined-text pass originally skipped elements whose `textContent` exceeded 30 characters. BestBuy embeds accessible descriptions inside price containers:
+```html
+<span>
+  <span>$</span><span>52</span><span>.49</span>
+  <span class="sr-only">Your price for this item is $52.49</span>
+</span>
+```
+That pushes `textContent` well past 30 chars, causing the element to be skipped. Fixed by replacing the length check with an exact-match check: the collapsed text must **be** a price, not merely contain one.
+
+**3. Async price loading**
+BestBuy fetches prices from an API after the page renders and often updates existing text nodes in place — invisible to the previous `addedNodes`-only observer. Fixed by making the MutationObserver re-scan the full body on every mutation batch, and adding `characterData: true` to also catch in-place text node value changes.
 
 ---
 
